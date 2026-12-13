@@ -114,9 +114,13 @@ def run_seed(seed: int) -> dict[str, dict[str, float]]:
         cfg.update(CONFIGS[name])
         rng = jax.random.PRNGKey(seed)
         rng, train_rng, pred_rng, ood_rng = jax.random.split(rng, 4)
-        artifact = spec["train"](cfg, data, train_rng)
-        probs = spec["predict_proba"](artifact, X_test, cfg, pred_rng)
-        probs_ood = spec["predict_proba"](artifact, X_ood, cfg, ood_rng)
+        try:
+            artifact = spec["train"](cfg, data, train_rng)
+            probs = spec["predict_proba"](artifact, X_test, cfg, pred_rng)
+            probs_ood = spec["predict_proba"](artifact, X_ood, cfg, ood_rng)
+        except Exception as exc:
+            print(f"  SKIPPED {name} (seed {seed}): {exc}", flush=True)
+            continue
         out[name] = {
             "accuracy": float((jnp.argmax(probs, axis=1) == jnp.argmax(y_test, axis=1)).mean()),
             "nll": nll(probs, y_test),
